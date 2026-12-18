@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>أوليفيا — منظومة المبيعات</title>
+  <meta name="theme-color" content="#0E0D0B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="أوليفيا">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="styles.css?v=1.0.0">
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar"></aside>
+    <main id="main"><div id="view"></div></main>
+    <nav id="tabbar"></nav>
+  </div>
+  <div id="modals"></div>
+  <div id="toasts"></div>
+  <div id="print"></div>
+
+  <script src="js/core.js?v=1.0.0"></script>
+  <script src="js/views.js?v=1.0.0"></script>
+  <script src="js/forms.js?v=1.0.0"></script>
+  <script>
+    (async function boot() {
+      try { await IDB.open(); }
+      catch (e) { document.body.innerHTML = '<p style="padding:40px;font-family:sans-serif">المتصفح هذا ما يسمحش بحفظ البيانات. افتح المنظومة من Safari أو Chrome عادي (مش وضع التصفح الخاص).</p>'; return; }
+      const raw = await IDB.get('kv', 'db');
+      const lastV = await IDB.get('kv', 'appVersion');
+      const updated = raw && lastV && lastV !== APP_VERSION;
+      if (updated) { DB = raw; await snapshot('قبل التحديث للإصدار ' + APP_VERSION); }
+      DB = migrate(raw || defaultDB());
+      await IDB.put('kv', 'db', DB);
+      await IDB.put('kv', 'appVersion', APP_VERSION);
+      applyTheme();
+      matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', applyTheme);
+      if (navigator.storage?.persist) navigator.storage.persisted().then(p => { if (!p) navigator.storage.persist(); });
+      const h = location.hash.slice(1); if (VIEWS[h]) S.view = h;
+      render();
+      if (updated) setTimeout(() => showWhatsNew(true), 700);
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+    })();
+  </script>
+</body>
+</html>
