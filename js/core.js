@@ -3,8 +3,11 @@
    أوليفيا — منظومة المبيعات
    core.js : البيانات، الحسابات، النسخ الاحتياطي، أدوات الواجهة
    ========================================================= */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const WHATS_NEW = [
+  { v: '1.1.0', date: '2026-12-18', items: [
+    'توحيد جميع نصوص المنظومة باللغة العربية الفصحى',
+  ]},
   { v: '1.0.0', date: '2026-12-18', items: [
     'الإصدار الأول من منظومة أوليفيا للمبيعات',
     'الطلبات، والمنتجات بالصور، والزبائن، والمشتريات، والمصاريف، والخزينة، والتقارير',
@@ -103,17 +106,17 @@ function defaultDB() {
     schema: 1, createdAt: now, updatedAt: now,
     settings: {
       storeName: 'أوليفيا', storeNameEn: 'OLIVIA', tagline: 'أناقة تُصنع من قلب الطبيعة',
-      phone: '0936009359', city: 'طرابلس', currency: 'د.ل', invoiceNote: 'شكراً لاختياركم أوليفيا — نتمنى تعجبكم قطعتكم',
+      phone: '0936009359', city: 'طرابلس', currency: 'د.ل', invoiceNote: 'شكراً لاختياركم أوليفيا — نتمنى أن تنال القطعة إعجابكم',
       lowStock: 2, logo: null, theme: 'dark', lastBackup: null,
-      categories: ['سنسال', 'أسورة', 'خاتم', 'حلق', 'طقم', 'حجر سايب', 'شريحة عقيق'],
+      categories: ['قلادة', 'سوار', 'خاتم', 'قرط', 'طقم', 'حجر منفرد', 'شريحة عقيق'],
       stones: ['عقيق', 'أمثيست', 'فيروز', 'يشم', 'دروزي', 'كوارتز', 'عرق اللؤلؤ', 'عين النمر', 'زمرد', 'ياقوت'],
       colors: [{ n: 'أخضر', c: '#1E7A5A' }, { n: 'بنفسجي', c: '#8B5FBF' }, { n: 'عسلي', c: '#E0A23C' }, { n: 'وردي', c: '#D96C93' }, { n: 'أزرق', c: '#3D7CC9' }, { n: 'أبيض', c: '#EDE6D8' }, { n: 'أسود', c: '#2B2B2B' }, { n: 'أحمر', c: '#B83A3A' }, { n: 'متعدد', c: 'multi' }],
-      metals: ['ذهبي', 'فضي', 'روز'],
+      metals: ['ذهبي', 'فضي', 'ذهبي وردي'],
       sources: ['تيك توك', 'واتساب', 'إنستغرام', 'فيسبوك', 'المحل', 'أخرى'],
       cities: [{ n: 'طرابلس', fee: 15 }, { n: 'بنغازي', fee: 30 }, { n: 'مصراتة', fee: 25 }, { n: 'الزاوية', fee: 20 }, { n: 'الخمس', fee: 20 }, { n: 'زليتن', fee: 25 }, { n: 'غريان', fee: 25 }, { n: 'سبها', fee: 40 }],
       couriers: [{ id: 'c1', n: 'شركة التوصيل' }],
-      expenseCats: ['إعلانات', 'تغليف', 'إيجار', 'رواتب', 'نت واتصالات', 'مواصلات', 'أخرى'],
-      adjustReasons: ['تالف', 'ضايع', 'هدية', 'استخدام شخصي', 'أخرى'],
+      expenseCats: ['إعلانات', 'تغليف', 'إيجار', 'رواتب', 'إنترنت واتصالات', 'مواصلات', 'أخرى'],
+      adjustReasons: ['تالف', 'مفقود', 'هدية', 'استخدام شخصي', 'أخرى'],
     },
     seq: { order: 1000, product: 0, purchase: 0 },
     products: [], customers: [], orders: [], purchases: [], expenses: [], moves: [], adjustments: [],
@@ -128,13 +131,20 @@ function migrate(d) {
   d.products.forEach(p => { p.images ||= []; p.openingQty = +p.openingQty || 0; p.cost = +p.cost || 0; p.price = +p.price || 0; });
   d.orders.forEach(o => { o.items ||= []; o.payments ||= []; o.log ||= []; });
   d.purchases.forEach(p => { p.items ||= []; p.payments ||= []; });
+  // 1.1.0: تحويل القيم الافتراضية القديمة إلى الفصحى
+  const RN = { 'سنسال': 'قلادة', 'أسورة': 'سوار', 'حلق': 'قرط', 'حجر سايب': 'حجر منفرد', 'روز': 'ذهبي وردي', 'نت واتصالات': 'إنترنت واتصالات', 'ضايع': 'مفقود' };
+  const rn = v => RN[v] || v;
+  ['categories', 'metals', 'expenseCats', 'adjustReasons'].forEach(k => { if (Array.isArray(d.settings[k])) d.settings[k] = [...new Set(d.settings[k].map(rn))]; });
+  d.products.forEach(p => { p.category = rn(p.category); p.metal = rn(p.metal); });
+  d.expenses.forEach(e => { e.cat = rn(e.cat); });
+  d.adjustments.forEach(a => { a.reason = rn(a.reason); });
   d.schema = 1;
   return d;
 }
 async function save() {
   DB.updatedAt = new Date().toISOString(); _cache = null;
   try { await IDB.put('kv', 'db', DB); }
-  catch (e) { toast('ما قدرناش نحفظ: ' + e.message, 'err'); }
+  catch (e) { toast('تعذّر الحفظ: ' + e.message, 'err'); }
 }
 const hasData = () => DB.products.length + DB.orders.length + DB.customers.length > 0;
 
@@ -176,7 +186,7 @@ const ST = {
   returned: { n: 'مرتجع', c: 'rose', i: 'ti-arrow-back-up' },
 };
 const FLOW = ['new', 'preparing', 'shipped', 'delivered'];
-const PAY = { cash: { n: 'كاش' }, bank: { n: 'تحويل مصرفي' }, cod: { n: 'عند الاستلام' } };
+const PAY = { cash: { n: 'نقداً' }, bank: { n: 'تحويل مصرفي' }, cod: { n: 'عند الاستلام' } };
 const ACTIVE = s => s !== 'cancelled' && s !== 'returned';
 const pill = s => `<span class="pill pill-${ST[s].c}">${ST[s].n}</span>`;
 
@@ -227,7 +237,7 @@ function setStatus(o, s) {
 /* الحسابات المالية (الخزينة) */
 function accounts() {
   return [
-    { id: 'cash', n: 'الكاش', i: 'ti-cash' },
+    { id: 'cash', n: 'النقدية', i: 'ti-cash' },
     { id: 'bank', n: 'المصرف', i: 'ti-building-bank' },
     ...DB.settings.couriers.map(c => ({ id: c.id, n: c.n, i: 'ti-truck-delivery', courier: true })),
   ];
@@ -237,7 +247,7 @@ function ledger() {
   const L = [];
   DB.orders.forEach(o => {
     const cn = cust(o.customerId)?.name || '';
-    o.payments.forEach(p => L.push({ date: p.date, acc: p.acc, amount: +p.amount, label: (p.amount < 0 ? 'استرجاع فلوس لزبون' : p.auto ? 'حصّلتها شركة التوصيل' : 'تحصيل من زبون') + ` — طلب #${o.no} ${cn}`, ref: { t: 'order', id: o.id } }));
+    o.payments.forEach(p => L.push({ date: p.date, acc: p.acc, amount: +p.amount, label: (p.amount < 0 ? 'مبلغ مُعاد إلى زبون' : p.auto ? 'حصّلته شركة التوصيل' : 'تحصيل من زبون') + ` — طلب #${o.no} ${cn}`, ref: { t: 'order', id: o.id } }));
     if (courierCostApplies(o) && +o.deliveryCost) L.push({ date: o.shippedAt || o.date, acc: o.courierId, amount: -(+o.deliveryCost), label: `أجرة توصيل — طلب #${o.no}`, ref: { t: 'order', id: o.id } });
   });
   DB.purchases.forEach(pu => pu.payments.forEach(p => L.push({ date: p.date, acc: p.acc, amount: -p.amount, label: `شراء بضاعة #${pu.no}${pu.supplier ? ' — ' + pu.supplier : ''}`, ref: { t: 'purchase', id: pu.id } })));
@@ -427,7 +437,7 @@ async function usedImages() {
 }
 async function exportBackup() {
   try {
-    toast('نجهزوا في النسخة…');
+    toast('جارٍ تجهيز النسخة…');
     DB.settings.lastBackup = new Date().toISOString(); await save();
     const payload = backupPayload(await usedImages());
     const d = new Date();
@@ -441,8 +451,8 @@ async function exportBackup() {
     }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
-    toast('تم أخذ النسخة — الملف نزل في التنزيلات'); refresh();
-  } catch (e) { toast('صار خطأ في أخذ النسخة: ' + e.message, 'err'); }
+    toast('تم أخذ النسخة — حُفظ الملف في مجلد التنزيلات'); refresh();
+  } catch (e) { toast('حدث خطأ أثناء أخذ النسخة: ' + e.message, 'err'); }
 }
 async function snapshot(reason) {
   const images = await IDB.entries('images');
@@ -464,27 +474,27 @@ function importBackup() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
   inp.onchange = async () => {
     const f = inp.files[0]; if (!f) return;
-    let p; try { p = JSON.parse(await f.text()); } catch (e) { return toast('الملف هذا مش نسخة صالحة', 'err'); }
-    if (p.app !== 'olivia-sales' || !p.data) return toast('الملف هذا مش نسخة من منظومة أوليفيا', 'err');
+    let p; try { p = JSON.parse(await f.text()); } catch (e) { return toast('هذا الملف ليس نسخة صالحة', 'err'); }
+    if (p.app !== 'olivia-sales' || !p.data) return toast('هذا الملف ليس نسخة من منظومة أوليفيا', 'err');
     const c = p.data;
     const older = hasData() && p.dataUpdatedAt && DB.updatedAt && p.dataUpdatedAt < DB.updatedAt;
     const msg = `<div class="info-box"><b>تاريخ النسخة:</b> ${fmtDateTime(p.exportedAt)}<br>
-      فيها ${(c.products || []).length} منتج · ${(c.orders || []).length} طلب · ${(c.customers || []).length} زبون</div>
-      ${older ? `<div class="warn-box"><i class="ti ti-alert-triangle"></i><div><b>انتبه:</b> النسخة هذي <b>أقدم</b> من البيانات اللي في الجهاز هذا (آخر تعديل هني: ${fmtDateTime(DB.updatedAt)}). لو كملت، التعديلات الأحدث بتروح.</div></div>` : ''}
-      البيانات اللي في الجهاز هذا بتتبدل بالنسخة هذي كاملة.<br><span class="muted">قبل الاستبدال المنظومة تحفظ نسخة من بياناتك الحالية، تقدر ترجعلها من الإعدادات.</span>`;
-    if (!await ask(msg, { title: 'إضافة نسخة', ok: older ? 'استبدل رغم هذا' : 'استبدال البيانات', danger: older })) return;
+      تحتوي على ${(c.products || []).length} منتج · ${(c.orders || []).length} طلب · ${(c.customers || []).length} زبون</div>
+      ${older ? `<div class="warn-box"><i class="ti ti-alert-triangle"></i><div><b>انتبه:</b> هذه النسخة <b>أقدم</b> من البيانات الموجودة في هذا الجهاز (آخر تعديل هنا: ${fmtDateTime(DB.updatedAt)}). إذا تابعت، ستُفقد التعديلات الأحدث.</div></div>` : ''}
+      ستُستبدل البيانات الموجودة في هذا الجهاز بهذه النسخة كاملة.<br><span class="muted">قبل الاستبدال تحفظ المنظومة نسخة من بياناتك الحالية، ويمكنك الرجوع إليها من الإعدادات.</span>`;
+    if (!await ask(msg, { title: 'إضافة نسخة', ok: older ? 'استبدل رغم ذلك' : 'استبدال البيانات', danger: older })) return;
     try {
       if (hasData()) await snapshot('قبل إضافة نسخة');
       await replaceAllData(p.data, p.images);
-      toast('تمت إضافة النسخة — البيانات كاملة');
-    } catch (e) { toast('صار خطأ: ' + e.message, 'err'); }
+      toast('تمت إضافة النسخة — البيانات مكتملة');
+    } catch (e) { toast('حدث خطأ: ' + e.message, 'err'); }
   };
   inp.click();
 }
 async function restoreSnapshot(id) {
   const meta = ((await IDB.get('kv', 'snapmeta')) || []).find(m => m.id === id);
-  if (!await ask(`نرجعوا البيانات لنسخة <b>${fmtDateTime(meta.at)}</b> (${esc(meta.reason)})؟<br><span class="muted">البيانات الحالية بتتحفظ هي كمان كنسخة تلقائية.</span>`, { title: 'استرجاع نسخة تلقائية', ok: 'استرجاع' })) return;
-  const s = await IDB.get('snapshots', id); if (!s) return toast('النسخة مش موجودة', 'err');
+  if (!await ask(`هل تريد إرجاع البيانات إلى نسخة <b>${fmtDateTime(meta.at)}</b> (${esc(meta.reason)})؟<br><span class="muted">ستُحفظ البيانات الحالية أيضاً كنسخة تلقائية.</span>`, { title: 'استرجاع نسخة تلقائية', ok: 'استرجاع' })) return;
+  const s = await IDB.get('snapshots', id); if (!s) return toast('النسخة غير موجودة', 'err');
   await snapshot('قبل الاسترجاع');
   await replaceAllData(s.data, s.images);
   toast('تم الاسترجاع');

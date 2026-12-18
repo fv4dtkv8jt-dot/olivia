@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
-  <link rel="stylesheet" href="styles.css?v=1.0.0">
+  <link rel="stylesheet" href="styles.css?v=1.1.0">
 </head>
 <body>
   <div id="app">
@@ -28,13 +28,13 @@
   <div id="toasts"></div>
   <div id="print"></div>
 
-  <script src="js/core.js?v=1.0.0"></script>
-  <script src="js/views.js?v=1.0.0"></script>
-  <script src="js/forms.js?v=1.0.0"></script>
+  <script src="js/core.js?v=1.1.0"></script>
+  <script src="js/views.js?v=1.1.0"></script>
+  <script src="js/forms.js?v=1.1.0"></script>
   <script>
     (async function boot() {
       try { await IDB.open(); }
-      catch (e) { document.body.innerHTML = '<p style="padding:40px;font-family:sans-serif">المتصفح هذا ما يسمحش بحفظ البيانات. افتح المنظومة من Safari أو Chrome عادي (مش وضع التصفح الخاص).</p>'; return; }
+      catch (e) { document.body.innerHTML = '<p style="padding:40px;font-family:sans-serif">هذا المتصفح لا يسمح بحفظ البيانات. افتح المنظومة من Safari أو Chrome في الوضع العادي (وليس وضع التصفح الخاص).</p>'; return; }
       const raw = await IDB.get('kv', 'db');
       const lastV = await IDB.get('kv', 'appVersion');
       const updated = raw && lastV && lastV !== APP_VERSION;

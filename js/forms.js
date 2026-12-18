@@ -12,7 +12,7 @@ function pickProduct(onPick, { all = false, title = 'اختيار منتج', ext
     $('#pp_c', w).innerHTML = [['all', 'الكل'], ...DB.settings.categories.map(c => [c, c])].map(([k, n]) => `<button class="seg ${cat === k ? 'on' : ''}" data-cat="${esc(k)}">${esc(n)}</button>`).join('');
     const list = DB.products.filter(p => !p.archived && (all || stock(p.id) > 0) && (cat === 'all' || p.category === cat) && productMatch(p, q));
     $('#pp_g', w).innerHTML = list.length ? `<div class="p-grid compact">${list.map(p => `<button class="p-card" data-id="${p.id}"><div class="p-img">${p.images[0] ? `<img data-img="${p.images[0]}" alt="">` : '<i class="ti ti-diamond"></i>'}${stockBadge(p)}</div><div class="p-info"><div class="p-name">${esc(p.name)}</div><div class="p-price">${money(p.price)}</div></div></button>`).join('')}</div>`
-      : emptyState('ti-diamond', 'ما فيش منتجات متوفرة', all ? 'زيد صنف جديد' : 'المنتجات اللي خلصت ما تطلعش هني');
+      : emptyState('ti-diamond', 'لا توجد منتجات متوفرة', all ? 'أضف صنفاً جديداً' : 'المنتجات النافدة لا تظهر هنا');
   };
   draw();
   $('#pp_q', w).oninput = e => { q = e.target.value; draw(); };
@@ -26,7 +26,7 @@ function pickProduct(onPick, { all = false, title = 'اختيار منتج', ext
 /* ================= الطلب: إنشاء وتعديل ================= */
 function cityOptions(sel) {
   const cs = DB.settings.cities; const has = cs.some(c => c.n === sel);
-  return `<option value="">اختار المدينة</option>${cs.map(c => `<option value="${esc(c.n)}" ${c.n === sel ? 'selected' : ''}>${esc(c.n)} — توصيل ${nfmt(c.fee)}</option>`).join('')}${sel && !has ? `<option selected>${esc(sel)}</option>` : ''}`;
+  return `<option value="">اختر المدينة</option>${cs.map(c => `<option value="${esc(c.n)}" ${c.n === sel ? 'selected' : ''}>${esc(c.n)} — توصيل ${nfmt(c.fee)}</option>`).join('')}${sel && !has ? `<option selected>${esc(sel)}</option>` : ''}`;
 }
 function orderForm(id, preset = {}) {
   const editing = !!id; const orig = editing ? DB.orders.find(o => o.id === id) : null;
@@ -58,14 +58,14 @@ function orderForm(id, preset = {}) {
       <div class="grid3"><label class="field"><span>شركة التوصيل</span><select id="of_cour"><option value="">بدون — استلام من المحل</option>${DB.settings.couriers.map(c => `<option value="${c.id}" ${c.id === o.courierId ? 'selected' : ''}>${esc(c.n)}</option>`).join('')}</select></label>
       <label class="field"><span>التوصيل على الزبون</span><input id="of_dch" type="number" inputmode="decimal" min="0" value="${o.deliveryCharge || 0}"></label>
       <label class="field" id="of_dcow"><span>أجرة شركة التوصيل</span><input id="of_dco" type="number" inputmode="decimal" min="0" value="${o.deliveryCost || 0}"></label></div>
-      <div class="hint" style="margin-top:-6px">لو التوصيل مجاني للزبون خلي "التوصيل على الزبون" صفر، وأجرة الشركة تتحسب عليك.</div>
+      <div class="hint" style="margin-top:-6px">إذا كان التوصيل مجانياً للزبون فاجعل "التوصيل على الزبون" صفراً، وستُحتسب أجرة الشركة عليك.</div>
     </section>
     <section class="fsec"><h4><i class="ti ti-cash"></i> الدفع</h4>
       <label class="field"><span>طريقة الدفع</span>${chips('of_pay', Object.entries(PAY).map(([k, v]) => ({ v: k, n: v.n })), o.payMethod)}</label>
       <div class="grid3"><label class="field"><span>التخفيض</span><input id="of_disc" type="number" inputmode="decimal" min="0" value="${o.discount || 0}"></label>
-      <label class="field"><span id="of_plbl">المدفوع توا</span><input id="of_paid" type="number" inputmode="decimal" min="0" placeholder="0"></label>
-      <label class="field"><span>استلمته في</span><select id="of_acc"><option value="cash">الكاش</option><option value="bank">المصرف</option></select></label></div>
-      ${prevPaid ? `<div class="hint">مدفوع قبل: ${money(prevPaid)}</div>` : ''}
+      <label class="field"><span id="of_plbl">المدفوع الآن</span><input id="of_paid" type="number" inputmode="decimal" min="0" placeholder="0"></label>
+      <label class="field"><span>استُلم في</span><select id="of_acc"><option value="cash">النقدية</option><option value="bank">المصرف</option></select></label></div>
+      ${prevPaid ? `<div class="hint">مدفوع سابقاً: ${money(prevPaid)}</div>` : ''}
     </section>
     <section class="fsec"><div class="grid2"><label class="field"><span>تاريخ الطلب</span><input id="of_date" type="date" value="${o.date}"></label>
       <label class="field"><span>ملاحظات</span><input id="of_notes" value="${esc(o.notes)}" placeholder="مقاس، تغليف هدية، وقت التوصيل…"></label></div></section>
@@ -75,7 +75,7 @@ function orderForm(id, preset = {}) {
   const el = s => $(s, w);
   const drawTag = () => {
     const c = custId ? cust(custId) : null;
-    el('#of_tag').innerHTML = c ? `<div class="cust-tag"><i class="ti ti-user-check"></i> زبون مسجل — ${custStats(c.id).count} طلب قبل<button type="button" id="of_untag" aria-label="إلغاء"><i class="ti ti-x"></i></button></div>` : '';
+    el('#of_tag').innerHTML = c ? `<div class="cust-tag"><i class="ti ti-user-check"></i> زبون مسجل — ${custStats(c.id).count} طلب سابق<button type="button" id="of_untag" aria-label="إلغاء"><i class="ti ti-x"></i></button></div>` : '';
     const u = el('#of_untag'); if (u) u.onclick = () => { custId = null; drawTag(); };
   };
   const sugg = () => {
@@ -105,22 +105,22 @@ function orderForm(id, preset = {}) {
   const drawItems = () => {
     el('#of_items').innerHTML = o.items.map((it, i) => `<div class="line">${thumb(productImg(it.productId) || it.img, 'sm')}
       <div class="grow"><div class="nm">${esc(it.name)}</div><div class="st">متوفر ${avail(it.productId)}</div></div>
-      <div class="l-ctrl"><div class="stepper-q"><button type="button" data-dec="${i}" aria-label="نقص"><i class="ti ti-minus"></i></button><span class="num">${it.qty}</span><button type="button" data-inc="${i}" aria-label="زيد"><i class="ti ti-plus"></i></button></div>
+      <div class="l-ctrl"><div class="stepper-q"><button type="button" data-dec="${i}" aria-label="إنقاص"><i class="ti ti-minus"></i></button><span class="num">${it.qty}</span><button type="button" data-inc="${i}" aria-label="زيادة"><i class="ti ti-plus"></i></button></div>
       <input type="number" inputmode="decimal" min="0" value="${it.price}" data-price="${i}" aria-label="السعر">
       <button type="button" class="icon-btn plain" data-rm="${i}" aria-label="حذف"><i class="ti ti-trash"></i></button></div></div>`).join('')
-      || '<p class="lbl" style="margin:0 0 4px">ما زلت ما زدت حتى منتج</p>';
+      || '<p class="lbl" style="margin:0 0 4px">لم تُضف أي منتج بعد</p>';
     drawTot();
   };
   el('#of_items').addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return;
-    if (t.dataset.inc) { const it = o.items[+t.dataset.inc]; if (it.qty + 1 > avail(it.productId)) return toast(`المتوفر من "${it.name}" ${avail(it.productId)} بس`, 'err'); it.qty++; drawItems(); }
+    if (t.dataset.inc) { const it = o.items[+t.dataset.inc]; if (it.qty + 1 > avail(it.productId)) return toast(`المتوفر من "${it.name}" ${avail(it.productId)} فقط`, 'err'); it.qty++; drawItems(); }
     if (t.dataset.dec) { const it = o.items[+t.dataset.dec]; if (it.qty > 1) { it.qty--; drawItems(); } }
     if (t.dataset.rm) { o.items.splice(+t.dataset.rm, 1); drawItems(); }
   });
   el('#of_items').addEventListener('input', e => { const i = e.target.dataset.price; if (i != null) { o.items[+i].price = round2(parseFloat(e.target.value) || 0); drawTot(); } });
   el('#of_add').onclick = () => pickProduct(p => {
     const ex = o.items.find(i => i.productId === p.id);
-    if (ex) { if (ex.qty + 1 > avail(p.id)) return toast(`المتوفر من "${p.name}" ${avail(p.id)} بس`, 'err'); ex.qty++; }
+    if (ex) { if (ex.qty + 1 > avail(p.id)) return toast(`المتوفر من "${p.name}" ${avail(p.id)} فقط`, 'err'); ex.qty++; }
     else o.items.push({ productId: p.id, name: p.name, qty: 1, price: p.price, cost: p.cost, img: p.images[0] || null });
     drawItems();
   });
@@ -130,7 +130,7 @@ function orderForm(id, preset = {}) {
     const sub = sum(o.items, i => i.qty * i.price), disc = numVal(w, '#of_disc'), dch = numVal(w, '#of_dch'), dco = el('#of_cour').value ? numVal(w, '#of_dco') : 0;
     const tot = totalNow(); const pm = chipVal(w, 'of_pay');
     if (!touchedPaid) el('#of_paid').value = pm === 'cod' ? '' : Math.max(0, round2(tot - prevPaid)) || '';
-    el('#of_plbl').textContent = pm === 'cod' ? 'عربون (اختياري)' : 'المدفوع توا';
+    el('#of_plbl').textContent = pm === 'cod' ? 'عربون (اختياري)' : 'المدفوع الآن';
     if (pm === 'bank' && !touchedPaid) el('#of_acc').value = 'bank'; else if (pm === 'cash' && !touchedPaid) el('#of_acc').value = 'cash';
     const paid = prevPaid + numVal(w, '#of_paid'); const rem = round2(tot - paid);
     const cost = sum(o.items, i => i.qty * (+i.cost || 0)); const profit = sub - disc - cost + dch - dco;
@@ -148,12 +148,12 @@ function orderForm(id, preset = {}) {
   el('#of_save').onclick = () => {
     const name = el('#of_name').value.trim(), phone = el('#of_phone').value.trim();
     if (!name) return fieldErr(w, '#of_name', 'اكتب اسم الزبون');
-    if (!o.items.length) return toast('زيد منتج واحد على الأقل', 'err');
-    for (const it of o.items) if (it.qty > avail(it.productId)) return toast(`المتوفر من "${it.name}" ${avail(it.productId)} بس`, 'err');
+    if (!o.items.length) return toast('أضف منتجاً واحداً على الأقل', 'err');
+    for (const it of o.items) if (it.qty > avail(it.productId)) return toast(`المتوفر من "${it.name}" ${avail(it.productId)} فقط`, 'err');
     const paidNow = numVal(w, '#of_paid');
     const tot = totalNow();
     if (tot < 0) return toast('التخفيض أكبر من قيمة الطلب', 'err');
-    if (round2(prevPaid + paidNow) > tot + 0.001) return toast('المدفوع أكثر من إجمالي الطلب', 'err');
+    if (round2(prevPaid + paidNow) > tot + 0.001) return toast('المدفوع أكبر من إجمالي الطلب', 'err');
     // الزبون
     let c = custId ? cust(custId) : null;
     if (!c && normPhone(phone)) c = DB.customers.find(x => normPhone(x.phone) === normPhone(phone));
@@ -182,7 +182,7 @@ function orderDetail(id, update = false) {
   const c = cust(o.customerId); const due = oDue(o); const act = ACTIVE(o.status);
   const html = `${mHead(`طلب <span class="gold">#${o.no}</span>`, pill(o.status))}<div class="m-body">
     <div class="ostep ${act ? '' : 'off'}">${FLOW.map((s, i) => `<button onclick="changeStatus('${o.id}','${s}')" class="${o.status === s ? 'on' : ''} ${act && FLOW.indexOf(o.status) > i ? 'done' : ''}"><span class="d"><i class="ti ${FLOW.indexOf(o.status) > i && act ? 'ti-check' : ST[s].i}"></i></span>${ST[s].n}</button>`).join('')}</div>
-    ${!act ? `<div class="warn-box"><i class="ti ti-info-circle"></i><div>الطلب هذا ${ST[o.status].n}، وما يدخلش في المبيعات والمخزن.</div></div>` : ''}
+    ${!act ? `<div class="warn-box"><i class="ti ti-info-circle"></i><div>هذا الطلب ${ST[o.status].n}، ولا يدخل في المبيعات والمخزون.</div></div>` : ''}
     <div class="person"><div class="avatar">${esc(initials(c?.name))}</div><div><div style="font-weight:500">${esc(c?.name || 'زبون')}</div><div class="lbl num">${esc(c?.phone || 'بدون رقم')}</div></div>
       <div class="acts">${c?.phone ? `<a class="icon-btn" href="tel:${esc(c.phone)}" aria-label="اتصال"><i class="ti ti-phone"></i></a><button class="icon-btn" onclick="sendWhats('${o.id}')" aria-label="واتساب"><i class="ti ti-brand-whatsapp"></i></button>` : ''}<button class="icon-btn" onclick="closeModal();customerDetail('${o.customerId}')" aria-label="ملف الزبون"><i class="ti ti-user"></i></button></div></div>
     <div class="lines">${o.items.map(i => `<div class="line">${thumb(productImg(i.productId) || i.img, 'sm')}<div class="grow"><div class="nm">${esc(i.name)}</div><div class="st">${i.qty} × ${money(i.price)}</div></div><b>${money(i.qty * i.price)}</b></div>`).join('')}</div>
@@ -198,25 +198,25 @@ function orderDetail(id, update = false) {
   openModal(html, { size: 'lg', key: 'od' });
 }
 function stockOkForReopen(o) {
-  for (const it of o.items) if (it.qty > stock(it.productId)) { toast(`ما فيش مخزن كافي من "${it.name}" (المتوفر ${stock(it.productId)})`, 'err'); return false; }
+  for (const it of o.items) if (it.qty > stock(it.productId)) { toast(`لا يوجد مخزون كافٍ من "${it.name}" (المتوفر ${stock(it.productId)})`, 'err'); return false; }
   return true;
 }
 function changeStatus(id, s) {
   const o = DB.orders.find(x => x.id === id); if (!o || o.status === s) return;
-  if (!ACTIVE(o.status)) return toast('الطلب هذا ملغي أو مرتجع — رجعه لطلب جديد أول', 'err');
+  if (!ACTIVE(o.status)) return toast('هذا الطلب ملغي أو مرتجع — أعده إلى طلب جديد أولاً', 'err');
   const r = setStatus(o, s); save(); refresh(); orderDetail(id, true);
-  toast(r === 'cod' ? `${ST[s].n} — المبلغ تسجّل عند ${accName(o.courierId || 'cash')}` : ST[s].n);
+  toast(r === 'cod' ? `${ST[s].n} — سُجّل المبلغ لدى ${accName(o.courierId || 'cash')}` : ST[s].n);
 }
 function cancelOrReturn(id, type) {
   const o = DB.orders.find(x => x.id === id); const paid = oPaid(o);
   const w = openModal(`${mHead(type === 'returned' ? 'إرجاع الطلب #' + o.no : 'إلغاء الطلب #' + o.no)}<div class="m-body">
-    <p class="ask-msg" style="margin-bottom:12px">${type === 'returned' ? 'القطع بترجع للمخزن، والطلب ما يتحسبش في المبيعات.' : 'القطع بترجع للمخزن، والطلب ما يتحسبش في المبيعات.'}</p>
-    ${paid > 0 ? `<div class="grid2"><label class="field"><span>المبلغ اللي رجعته للزبون</span><input id="cr_amt" type="number" inputmode="decimal" min="0" value="${paid}"></label><label class="field"><span>من</span><select id="cr_acc">${accOptions(o.payments.find(p => p.amount > 0)?.acc || 'cash')}</select></label></div><div class="hint">الزبون دافع ${money(paid)}. لو ما رجعتلهش شي خليه صفر.</div>` : ''}
-    ${type === 'returned' && courierCostApplies({ ...o, status: 'returned' }) && +o.deliveryCost ? `<div class="hint">أجرة التوصيل (${money(o.deliveryCost)}) تتحسب خسارة.</div>` : ''}
+    <p class="ask-msg" style="margin-bottom:12px">${type === 'returned' ? 'ستعود القطع إلى المخزون، ولن يُحتسب الطلب في المبيعات.' : 'ستعود القطع إلى المخزون، ولن يُحتسب الطلب في المبيعات.'}</p>
+    ${paid > 0 ? `<div class="grid2"><label class="field"><span>المبلغ المُعاد للزبون</span><input id="cr_amt" type="number" inputmode="decimal" min="0" value="${paid}"></label><label class="field"><span>من</span><select id="cr_acc">${accOptions(o.payments.find(p => p.amount > 0)?.acc || 'cash')}</select></label></div><div class="hint">دفع الزبون ${money(paid)}. إذا لم تُعد له شيئاً فاتركه صفراً.</div>` : ''}
+    ${type === 'returned' && courierCostApplies({ ...o, status: 'returned' }) && +o.deliveryCost ? `<div class="hint">أجرة التوصيل (${money(o.deliveryCost)}) تُحتسب خسارة.</div>` : ''}
   </div><div class="m-foot"><button class="btn danger" id="cr_ok">${type === 'returned' ? 'تأكيد الإرجاع' : 'تأكيد الإلغاء'}</button><button class="btn ghost" data-close>رجوع</button></div>`, { size: 'sm', sticky: true });
   $('#cr_ok', w).onclick = () => {
     const amt = paid > 0 ? numVal(w, '#cr_amt') : 0;
-    if (amt > paid) return toast('المبلغ أكثر من اللي دفعه الزبون', 'err');
+    if (amt > paid) return toast('المبلغ أكبر مما دفعه الزبون', 'err');
     if (type === 'cancelled') o.payments = o.payments.filter(p => !p.auto);
     setStatus(o, type);
     if (amt > 0) o.payments.push({ id: uid(), date: todayStr(), acc: $('#cr_acc', w).value, amount: -amt });
@@ -226,38 +226,38 @@ function cancelOrReturn(id, type) {
 function reopenOrder(id) {
   const o = DB.orders.find(x => x.id === id); _cache = null;
   if (!stockOkForReopen(o)) return;
-  setStatus(o, 'new'); save(); refresh(); orderDetail(id, true); toast('رجع طلب جديد');
+  setStatus(o, 'new'); save(); refresh(); orderDetail(id, true); toast('أُعيد إلى طلب جديد');
 }
 function addPayment(id) {
   const o = DB.orders.find(x => x.id === id); const due = oDue(o);
   const w = openModal(`${mHead('تحصيل دفعة — طلب #' + o.no)}<div class="m-body"><div class="grid2">
     <label class="field"><span>المبلغ</span><input id="ap_amt" type="number" inputmode="decimal" min="0" value="${due}"></label>
-    <label class="field"><span>استلمته في</span><select id="ap_acc">${accOptions(o.payMethod === 'bank' ? 'bank' : 'cash')}</select></label></div>
+    <label class="field"><span>استُلم في</span><select id="ap_acc">${accOptions(o.payMethod === 'bank' ? 'bank' : 'cash')}</select></label></div>
     <label class="field"><span>التاريخ</span><input id="ap_date" type="date" value="${todayStr()}"></label></div>
     <div class="m-foot"><button class="btn primary" id="ap_ok"><i class="ti ti-check"></i> تسجيل</button><button class="btn ghost" data-close>رجوع</button></div>`, { size: 'sm' });
   $('#ap_ok', w).onclick = () => {
     const a = numVal(w, '#ap_amt'); if (a <= 0) return fieldErr(w, '#ap_amt', 'اكتب المبلغ');
-    if (a > due + 0.001) return toast('المبلغ أكثر من الباقي', 'err');
+    if (a > due + 0.001) return toast('المبلغ أكبر من المتبقي', 'err');
     o.payments.push({ id: uid(), date: $('#ap_date', w).value || todayStr(), acc: $('#ap_acc', w).value, amount: a });
-    save(); closeModal(w); refresh(); orderDetail(id, true); toast('تسجّلت الدفعة');
+    save(); closeModal(w); refresh(); orderDetail(id, true); toast('تم تسجيل الدفعة');
   };
 }
 async function deletePayment(oid, pid) {
-  if (!await ask('نحذفوا الدفعة هذي؟', { danger: true, ok: 'حذف' })) return;
+  if (!await ask('هل تريد حذف هذه الدفعة؟', { danger: true, ok: 'حذف' })) return;
   const o = DB.orders.find(x => x.id === oid); o.payments = o.payments.filter(p => p.id !== pid);
   save(); refresh(); orderDetail(oid, true);
 }
 async function deleteOrder(id) {
   const o = DB.orders.find(x => x.id === id);
-  if (!await ask(`نحذفوا الطلب <b>#${o.no}</b> نهائياً؟<br><span class="muted">لو الزبون رجّع الطلب أو لغاه، الأحسن تستعمل "إرجاع" أو "إلغاء" باش يقعد في السجل.</span>`, { danger: true, ok: 'حذف نهائي', title: 'حذف طلب' })) return;
+  if (!await ask(`هل تريد حذف الطلب <b>#${o.no}</b> نهائياً؟<br><span class="muted">إذا أرجع الزبون الطلب أو ألغاه، فالأفضل استخدام "إرجاع" أو "إلغاء" ليبقى في السجل.</span>`, { danger: true, ok: 'حذف نهائي', title: 'حذف طلب' })) return;
   DB.orders = DB.orders.filter(x => x.id !== id); save(); closeModal($('.modal-wrap[data-key="od"]')); refresh(); toast('تم الحذف');
 }
 
 /* ---------- واتساب والفاتورة ---------- */
 function sendWhats(id) {
   const o = DB.orders.find(x => x.id === id); const c = cust(o.customerId);
-  if (!c?.phone) return toast('الزبون ما عندهش رقم هاتف', 'err');
-  const intro = { new: 'تم استلام طلبك ✨', preparing: 'طلبك قيد التجهيز توا 💎', shipped: 'طلبك في الطريق إليك 🚚', delivered: 'تم تسليم طلبك، نتمنى يعجبك 🤍', cancelled: 'تم إلغاء طلبك', returned: 'تم استلام المرتجع' }[o.status];
+  if (!c?.phone) return toast('لا يوجد رقم هاتف لهذا الزبون', 'err');
+  const intro = { new: 'تم استلام طلبك ✨', preparing: 'طلبك قيد التجهيز الآن 💎', shipped: 'طلبك في الطريق إليك 🚚', delivered: 'تم تسليم طلبك، نتمنى أن ينال إعجابك 🤍', cancelled: 'تم إلغاء طلبك', returned: 'تم استلام المرتجع' }[o.status];
   const s = DB.settings; const due = oDue(o);
   const lines = [`مرحباً ${c.name} 🌿`, `${intro}`, '', `🧾 رقم الطلب: #${o.no}`,
     ...o.items.map(i => `• ${i.name} × ${i.qty} = ${moneyT(i.qty * i.price)}`),
@@ -291,7 +291,7 @@ function cropImage(dataUrl) {
       let s = minS, x = (V - img.width * s) / 2, y = (V - img.height * s) / 2;
       const w = openModal(`${mHead('قص الصورة')}<div class="m-body"><div class="crop-box"><canvas width="720" height="720"></canvas></div>
         <div style="display:flex;align-items:center;gap:10px" dir="ltr"><i class="ti ti-zoom-out muted"></i><input type="range" min="1" max="3" step="0.01" value="1"><i class="ti ti-zoom-in muted"></i></div>
-        <p class="hint" style="text-align:center">حرّك الصورة بصبعك، وكبّر بالشريط</p></div>
+        <p class="hint" style="text-align:center">حرّك الصورة بإصبعك، وكبّرها باستخدام الشريط</p></div>
         <div class="m-foot"><button class="btn primary" data-r="1"><i class="ti ti-check"></i> تم</button><button class="btn ghost" data-r="0">رجوع</button></div>`, { size: 'sm', sticky: true, onClose: () => res(null) });
       const cv = $('canvas', w), ctx = cv.getContext('2d'), k = 720 / V;
       const clamp = () => { x = Math.min(0, Math.max(V - img.width * s, x)); y = Math.min(0, Math.max(V - img.height * s, y)); };
@@ -325,9 +325,9 @@ function productForm(id, { dup = null, purchaseMode = false, onSaved = null } = 
   };
   let images = editing ? [...orig.images] : []; const added = []; let saved = false;
   const w = openModal(`${mHead(editing ? 'تعديل الصنف' : dup ? 'نسخة من صنف' : 'صنف جديد')}<div class="m-body">
-    <section class="fsec"><h4><i class="ti ti-photo"></i> الصور <span class="lbl" style="font-weight:400">— لين 4 صور، الأولى هي الرئيسية</span></h4>
+    <section class="fsec"><h4><i class="ti ti-photo"></i> الصور <span class="lbl" style="font-weight:400">— حتى 4 صور، والأولى هي الرئيسية</span></h4>
       <div class="photos" id="pf_ph"></div>
-      <div class="photo-btns"><button type="button" class="btn" id="pf_cam"><i class="ti ti-camera"></i> صوّر توا</button><button type="button" class="btn" id="pf_gal"><i class="ti ti-photo-plus"></i> من الصور</button></div>
+      <div class="photo-btns"><button type="button" class="btn" id="pf_cam"><i class="ti ti-camera"></i> التقط صورة</button><button type="button" class="btn" id="pf_gal"><i class="ti ti-photo-plus"></i> من الصور</button></div>
       <input type="file" accept="image/*" capture="environment" id="pf_camI" hidden><input type="file" accept="image/*" multiple id="pf_galI" hidden></section>
     <section class="fsec"><label class="field"><span>اسم الصنف</span><input id="pf_name" value="${esc(f.name)}" placeholder="مثلاً: طقم زهرة العقيق الأخضر"></label>
       <label class="field"><span>الصنف</span>${chips('pf_cat', st.categories, f.category, { add: 'categories' })}</label>
@@ -337,11 +337,11 @@ function productForm(id, { dup = null, purchaseMode = false, onSaved = null } = 
     <section class="fsec"><h4><i class="ti ti-coin"></i> السعر والكمية</h4>
       <div class="grid3 keep"><label class="field"><span>${editing ? 'التكلفة (متوسط)' : 'سعر التكلفة'}</span><input id="pf_cost" type="number" inputmode="decimal" min="0" value="${f.cost}" placeholder="0"></label>
       <label class="field"><span>سعر البيع</span><input id="pf_price" type="number" inputmode="decimal" min="0" value="${f.price}" placeholder="0"></label>
-      <label class="field"><span>${purchaseMode ? 'الكمية المشتراة' : 'الكمية في المخزن'}</span><input id="pf_qty" type="number" inputmode="numeric" min="0" value="${editing ? curStock : purchaseMode ? 1 : (f.unique ? 1 : 1)}"></label></div>
+      <label class="field"><span>${purchaseMode ? 'الكمية المشتراة' : 'الكمية في المخزون'}</span><input id="pf_qty" type="number" inputmode="numeric" min="0" value="${editing ? curStock : purchaseMode ? 1 : (f.unique ? 1 : 1)}"></label></div>
       <div class="profit-line" id="pf_profit"></div>
-      <label class="switch"><input type="checkbox" id="pf_uni" ${f.unique ? 'checked' : ''}><span class="sw"></span><div><b>قطعة فريدة</b><small>زي شرائح العقيق والدروزي: قطعة وحدة بصورتها، ولما تتباع تطلع "مباعة"</small></div></label></section>
+      <label class="switch"><input type="checkbox" id="pf_uni" ${f.unique ? 'checked' : ''}><span class="sw"></span><div><b>قطعة فريدة</b><small>مثل شرائح العقيق والدروزي: قطعة واحدة بصورتها، وعند بيعها تظهر "مباعة"</small></div></label></section>
     <section class="fsec"><div class="grid2 keep"><label class="field"><span>الوزن (اختياري)</span><input id="pf_w" value="${esc(f.weight)}" placeholder="مثلاً 12 قيراط"></label><label class="field"><span>المقاس (اختياري)</span><input id="pf_s" value="${esc(f.size)}" placeholder="مثلاً 45 سم"></label></div>
-      <label class="field"><span>ملاحظات</span><input id="pf_n" value="${esc(f.notes)}" placeholder="أي تفاصيل تبي تتذكرها"></label>
+      <label class="field"><span>ملاحظات</span><input id="pf_n" value="${esc(f.notes)}" placeholder="أي تفاصيل تريد تذكّرها"></label>
       ${editing ? `<div class="hint">الكود: <span class="num">${esc(orig.sku)}</span></div>` : ''}</section>
   </div><div class="m-foot"><button class="btn primary" id="pf_save"><i class="ti ti-check"></i> حفظ</button><button class="btn ghost" data-close>إلغاء</button></div>`,
     { size: 'lg', sticky: true, onClose: () => { if (!saved) added.forEach(delImg); } });
@@ -356,10 +356,10 @@ function productForm(id, { dup = null, purchaseMode = false, onSaved = null } = 
       try { let d = await fileToDataURL(file, 1200); const sq = await cropImage(d); if (!sq) continue; const iid = await putImg(sq); images.push(iid); added.push(iid); drawPh(); }
       catch (e) { toast(e.message, 'err'); }
     }
-    if (files.length > 4 - images.length && images.length >= 4) toast('الحد 4 صور للصنف');
+    if (files.length > 4 - images.length && images.length >= 4) toast('الحد الأقصى 4 صور للصنف');
   };
-  el('#pf_cam').onclick = () => images.length >= 4 ? toast('الحد 4 صور', 'err') : el('#pf_camI').click();
-  el('#pf_gal').onclick = () => images.length >= 4 ? toast('الحد 4 صور', 'err') : el('#pf_galI').click();
+  el('#pf_cam').onclick = () => images.length >= 4 ? toast('الحد الأقصى 4 صور', 'err') : el('#pf_camI').click();
+  el('#pf_gal').onclick = () => images.length >= 4 ? toast('الحد الأقصى 4 صور', 'err') : el('#pf_galI').click();
   el('#pf_camI').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
   el('#pf_galI').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
   el('#pf_ph').onclick = async e => {
@@ -415,11 +415,11 @@ function productDetail(id, update = false) {
     ${p.images.length > 1 ? `<div class="g-thumbs">${p.images.map((im, i) => `<button class="${i ? '' : 'on'}" data-g="${im}"><img data-img="${im}" alt=""></button>`).join('')}</div>` : ''}
     <div class="metrics" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="metric"><div class="lbl">سعر البيع</div><div class="v gold" style="font-size:21px">${money(p.price)}</div></div>
       <div class="metric"><div class="lbl">التكلفة</div><div class="v" style="font-size:21px">${money(p.cost)}</div><div class="d">ربح ${margin}%</div></div>
-      <div class="metric"><div class="lbl">في المخزن</div><div class="v num ${s <= 0 ? 'neg' : ''}" style="font-size:21px">${s}</div><div class="d">انباع ${sold}</div></div></div>
+      <div class="metric"><div class="lbl">في المخزون</div><div class="v num ${s <= 0 ? 'neg' : ''}" style="font-size:21px">${s}</div><div class="d">المُباع ${sold}</div></div></div>
     <div class="kv"><div><span>الصنف</span>${esc(p.category || '—')}</div><div><span>الحجر</span>${esc(p.stone || '—')}</div><div><span>اللون</span>${colorDot(p.color)} ${esc(p.color || '—')}</div><div><span>المعدن</span>${esc(p.metal || '—')}</div>
       ${p.weight ? `<div><span>الوزن</span>${esc(p.weight)}</div>` : ''}${p.size ? `<div><span>المقاس</span>${esc(p.size)}</div>` : ''}<div><span>الكود</span><span class="num">${esc(p.sku)}</span></div><div><span>إجمالي مبيعاته</span>${money(rev)}</div>
       ${p.notes ? `<div style="grid-column:1/-1"><span>ملاحظات</span>${esc(p.notes)}</div>` : ''}</div>
-    <div class="sub-actions"><button class="btn sm ghost" onclick="adjustForm('${p.id}')"><i class="ti ti-alert-triangle"></i> تالف / ضايع</button><button class="btn sm ghost" onclick="deleteProduct('${p.id}')"><i class="ti ${p.archived ? 'ti-archive-off' : 'ti-trash'}"></i> ${p.archived ? 'إرجاع من الأرشيف' : 'حذف'}</button></div>
+    <div class="sub-actions"><button class="btn sm ghost" onclick="adjustForm('${p.id}')"><i class="ti ti-alert-triangle"></i> تالف / مفقود</button><button class="btn sm ghost" onclick="deleteProduct('${p.id}')"><i class="ti ${p.archived ? 'ti-archive-off' : 'ti-trash'}"></i> ${p.archived ? 'إرجاع من الأرشيف' : 'حذف'}</button></div>
   </div><div class="m-foot"><button class="btn" onclick="closeModal();productForm('${p.id}')"><i class="ti ti-edit"></i> تعديل</button><button class="btn" onclick="closeModal();productForm(null,{dup:prod('${p.id}')})"><i class="ti ti-copy"></i> نسخ</button><button class="btn" onclick="shareProduct('${p.id}')"><i class="ti ti-share"></i> مشاركة</button></div>`;
   let w = (update || $('.modal-wrap[data-key="pd"]')) ? setModal('pd', html) : null;
   if (!w) w = openModal(html, { size: 'lg', key: 'pd' });
@@ -433,32 +433,32 @@ async function shareProduct(id) {
     if (navigator.canShare && files.length && navigator.canShare({ files })) { await navigator.share({ files, text }); return; }
     if (navigator.share) { await navigator.share({ text }); return; }
     await navigator.clipboard.writeText(text); toast('تم نسخ وصف المنتج');
-  } catch (e) { if (e.name !== 'AbortError') toast('ما قدرناش نشاركوا', 'err'); }
+  } catch (e) { if (e.name !== 'AbortError') toast('تعذّرت المشاركة', 'err'); }
 }
 function adjustForm(id) {
   const p = prod(id); const s = stock(id);
-  if (s <= 0) return toast('ما فيش مخزن من الصنف هذا', 'err');
-  const w = openModal(`${mHead('تسجيل تالف أو ضايع')}<div class="m-body"><p class="lbl" style="margin-top:0">${esc(p.name)} — في المخزن ${s}</p>
+  if (s <= 0) return toast('لا يوجد مخزون من هذا الصنف', 'err');
+  const w = openModal(`${mHead('تسجيل تالف أو مفقود')}<div class="m-body"><p class="lbl" style="margin-top:0">${esc(p.name)} — في المخزون ${s}</p>
     <label class="field"><span>السبب</span>${chips('ad_r', DB.settings.adjustReasons, DB.settings.adjustReasons[0])}</label>
     <div class="grid2 keep"><label class="field"><span>الكمية</span><input id="ad_q" type="number" inputmode="numeric" min="1" max="${s}" value="1"></label><label class="field"><span>التاريخ</span><input id="ad_d" type="date" value="${todayStr()}"></label></div>
     <label class="field"><span>ملاحظة</span><input id="ad_n" placeholder="اختياري"></label>
-    <div class="hint">تكلفتها (${money(p.cost)} للقطعة) تتحسب خسارة في التقارير.</div></div>
+    <div class="hint">تكلفتها (${money(p.cost)} للقطعة) تُحتسب خسارة في التقارير.</div></div>
     <div class="m-foot"><button class="btn primary" id="ad_ok"><i class="ti ti-check"></i> تسجيل</button><button class="btn ghost" data-close>رجوع</button></div>`, { size: 'sm' });
   $('#ad_ok', w).onclick = () => {
-    const q = Math.round(numVal(w, '#ad_q')); if (q < 1 || q > s) return fieldErr(w, '#ad_q', `الكمية لازم بين 1 و ${s}`);
+    const q = Math.round(numVal(w, '#ad_q')); if (q < 1 || q > s) return fieldErr(w, '#ad_q', `يجب أن تكون الكمية بين 1 و ${s}`);
     DB.adjustments.push({ id: uid(), date: $('#ad_d', w).value || todayStr(), productId: id, qty: q, cost: p.cost, reason: chipVal(w, 'ad_r'), note: $('#ad_n', w).value.trim() });
-    save(); closeModal(w); refresh(); productDetail(id, true); toast('تسجّل');
+    save(); closeModal(w); refresh(); productDetail(id, true); toast('تم التسجيل');
   };
 }
 async function deleteProduct(id) {
   const p = prod(id);
-  if (p.archived) { p.archived = false; save(); refresh(); productDetail(id, true); return toast('رجع للمنتجات'); }
+  if (p.archived) { p.archived = false; save(); refresh(); productDetail(id, true); return toast('أُعيد إلى المنتجات'); }
   const used = DB.orders.some(o => o.items.some(i => i.productId === id)) || DB.purchases.some(x => x.items.some(i => i.productId === id)) || DB.adjustments.some(a => a.productId === id);
   if (used) {
-    if (!await ask(`الصنف هذا عليه طلبات أو مشتريات، فما نقدروش نحذفوه باش الحسابات تقعد صحيحة.<br>نأرشفوه؟ يختفي من المنتجات، وتقدر ترجعه من فلتر "المؤرشف".`, { ok: 'أرشفة', title: 'أرشفة صنف' })) return;
+    if (!await ask(`هذا الصنف مرتبط بطلبات أو مشتريات، لذا لا يمكن حذفه حفاظاً على صحة الحسابات.<br>هل تريد أرشفته؟ سيختفي من المنتجات، ويمكنك إعادته من تصفية "المؤرشف".`, { ok: 'أرشفة', title: 'أرشفة صنف' })) return;
     p.archived = true; save(); closeModal(); refresh(); return toast('تمت الأرشفة');
   }
-  if (!await ask(`نحذفوا "<b>${esc(p.name)}</b>" نهائياً مع صوره؟`, { danger: true, ok: 'حذف', title: 'حذف صنف' })) return;
+  if (!await ask(`هل تريد حذف "<b>${esc(p.name)}</b>" نهائياً مع صوره؟`, { danger: true, ok: 'حذف', title: 'حذف صنف' })) return;
   DB.products = DB.products.filter(x => x.id !== id); p.images.forEach(delImg);
   save(); closeModal(); refresh(); toast('تم الحذف');
 }
@@ -469,12 +469,12 @@ function customerForm(id) {
   const w = openModal(`${mHead(id ? 'تعديل الزبون' : 'زبون جديد')}<div class="m-body"><div class="grid2">
     <label class="field"><span>الاسم</span><input id="cf_n" value="${esc(c.name)}"></label><label class="field"><span>رقم الهاتف</span><input id="cf_p" inputmode="tel" value="${esc(c.phone)}" placeholder="09XXXXXXXX"></label>
     <label class="field"><span>المدينة</span><select id="cf_c">${cityOptions(c.city)}</select></label><label class="field"><span>العنوان</span><input id="cf_a" value="${esc(c.address)}"></label></div>
-    <label class="field"><span>ملاحظات</span><input id="cf_x" value="${esc(c.notes)}" placeholder="مثلاً: تحب الأحجار الخضراء، مقاس الخاتم 7"></label></div>
+    <label class="field"><span>ملاحظات</span><input id="cf_x" value="${esc(c.notes)}" placeholder="مثلاً: تفضّل الأحجار الخضراء، مقاس الخاتم 7"></label></div>
     <div class="m-foot"><button class="btn primary" id="cf_ok"><i class="ti ti-check"></i> حفظ</button><button class="btn ghost" data-close>إلغاء</button></div>`);
   $('#cf_ok', w).onclick = () => {
     const name = $('#cf_n', w).value.trim(); if (!name) return fieldErr(w, '#cf_n', 'اكتب الاسم');
     const phone = $('#cf_p', w).value.trim();
-    if (normPhone(phone) && DB.customers.some(x => x.id !== id && normPhone(x.phone) === normPhone(phone))) return fieldErr(w, '#cf_p', 'الرقم هذا مسجل لزبون آخر');
+    if (normPhone(phone) && DB.customers.some(x => x.id !== id && normPhone(x.phone) === normPhone(phone))) return fieldErr(w, '#cf_p', 'هذا الرقم مسجل لزبون آخر');
     const data = { name, phone, city: $('#cf_c', w).value, address: $('#cf_a', w).value.trim(), notes: $('#cf_x', w).value.trim() };
     if (id) Object.assign(c, data); else DB.customers.push({ id: uid(), createdAt: new Date().toISOString(), ...data });
     save(); closeModal(w); refresh(); toast('تم الحفظ'); if (id) customerDetail(id, true);
@@ -487,26 +487,26 @@ function customerDetail(id, update = false) {
     <div class="person"><div class="avatar" style="width:54px;height:54px;font-size:19px">${esc(initials(c.name))}</div><div><div class="num" style="font-weight:500">${esc(c.phone || 'بدون رقم')}</div><div class="lbl">${esc([c.city, c.address].filter(Boolean).join(' — ') || '')}</div></div>
       <div class="acts">${c.phone ? `<a class="icon-btn" href="tel:${esc(c.phone)}" aria-label="اتصال"><i class="ti ti-phone"></i></a><a class="icon-btn" href="https://wa.me/${waPhone(c.phone)}" target="_blank" aria-label="واتساب"><i class="ti ti-brand-whatsapp"></i></a>` : ''}</div></div>
     ${c.notes ? `<div class="info-box">${esc(c.notes)}</div>` : ''}
-    <div class="metrics" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="metric"><div class="lbl">الطلبات</div><div class="v num" style="font-size:21px">${s.count}</div></div><div class="metric"><div class="lbl">إجمالي شرائه</div><div class="v gold" style="font-size:21px">${money(s.spent)}</div></div><div class="metric"><div class="lbl">الباقي عليه</div><div class="v ${s.due ? 'neg' : ''}" style="font-size:21px">${money(s.due)}</div></div></div>
+    <div class="metrics" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="metric"><div class="lbl">الطلبات</div><div class="v num" style="font-size:21px">${s.count}</div></div><div class="metric"><div class="lbl">إجمالي مشترياته</div><div class="v gold" style="font-size:21px">${money(s.spent)}</div></div><div class="metric"><div class="lbl">المتبقي عليه</div><div class="v ${s.due ? 'neg' : ''}" style="font-size:21px">${money(s.due)}</div></div></div>
     <div class="section-title" style="margin-top:18px">طلباته</div>
-    <div class="list">${os.length ? os.map(orderRow).join('') : '<p class="lbl">ما عندهش طلبات</p>'}</div>
-  </div><div class="m-foot">${s.due > 0 ? `<button class="btn primary" onclick="collectFromCustomer('${id}')"><i class="ti ti-cash"></i> تحصيل ${nfmt(s.due)}</button>` : ''}<button class="btn" onclick="closeModal();orderForm(null,{customerId:'${id}'})"><i class="ti ti-plus"></i> طلب له</button><button class="btn" onclick="closeModal();customerForm('${id}')"><i class="ti ti-edit"></i> تعديل</button>${!s.orders.length ? `<button class="icon-btn" onclick="deleteCustomer('${id}')" aria-label="حذف"><i class="ti ti-trash"></i></button>` : ''}</div>`;
+    <div class="list">${os.length ? os.map(orderRow).join('') : '<p class="lbl">لا توجد طلبات</p>'}</div>
+  </div><div class="m-foot">${s.due > 0 ? `<button class="btn primary" onclick="collectFromCustomer('${id}')"><i class="ti ti-cash"></i> تحصيل ${nfmt(s.due)}</button>` : ''}<button class="btn" onclick="closeModal();orderForm(null,{customerId:'${id}'})"><i class="ti ti-plus"></i> طلب جديد له</button><button class="btn" onclick="closeModal();customerForm('${id}')"><i class="ti ti-edit"></i> تعديل</button>${!s.orders.length ? `<button class="icon-btn" onclick="deleteCustomer('${id}')" aria-label="حذف"><i class="ti ti-trash"></i></button>` : ''}</div>`;
   if ((update || $('.modal-wrap[data-key="cd"]')) && setModal('cd', html)) return;
   openModal(html, { size: 'lg', key: 'cd' });
 }
 function collectFromCustomer(id) {
   const s = custStats(id);
-  const w = openModal(`${mHead('تحصيل من ' + esc(cust(id).name))}<div class="m-body"><div class="grid2"><label class="field"><span>المبلغ</span><input id="cc_a" type="number" inputmode="decimal" value="${s.due}"></label><label class="field"><span>استلمته في</span><select id="cc_acc">${accOptions('cash', { couriers: false })}</select></label></div><div class="hint">المبلغ يتوزع على طلباته من الأقدم للأحدث.</div></div>
+  const w = openModal(`${mHead('تحصيل من ' + esc(cust(id).name))}<div class="m-body"><div class="grid2"><label class="field"><span>المبلغ</span><input id="cc_a" type="number" inputmode="decimal" value="${s.due}"></label><label class="field"><span>استُلم في</span><select id="cc_acc">${accOptions('cash', { couriers: false })}</select></label></div><div class="hint">يُوزَّع المبلغ على طلباته من الأقدم إلى الأحدث.</div></div>
     <div class="m-foot"><button class="btn primary" id="cc_ok"><i class="ti ti-check"></i> تسجيل</button><button class="btn ghost" data-close>رجوع</button></div>`, { size: 'sm' });
   $('#cc_ok', w).onclick = () => {
-    let a = numVal(w, '#cc_a'); if (a <= 0) return fieldErr(w, '#cc_a', 'اكتب المبلغ'); if (a > s.due + 0.001) return toast('المبلغ أكثر من الباقي عليه', 'err');
+    let a = numVal(w, '#cc_a'); if (a <= 0) return fieldErr(w, '#cc_a', 'اكتب المبلغ'); if (a > s.due + 0.001) return toast('المبلغ أكبر من المتبقي عليه', 'err');
     const acc = $('#cc_acc', w).value;
     s.orders.filter(o => oReceivable(o) > 0).sort((x, y) => x.date.localeCompare(y.date)).forEach(o => { if (a <= 0) return; const take = Math.min(a, oReceivable(o)); o.payments.push({ id: uid(), date: todayStr(), acc, amount: round2(take) }); a = round2(a - take); });
-    save(); closeModal(w); refresh(); customerDetail(id, true); toast('تسجّل التحصيل');
+    save(); closeModal(w); refresh(); customerDetail(id, true); toast('تم تسجيل التحصيل');
   };
 }
 async function deleteCustomer(id) {
-  if (!await ask('نحذفوا الزبون هذا؟', { danger: true, ok: 'حذف' })) return;
+  if (!await ask('هل تريد حذف هذا الزبون؟', { danger: true, ok: 'حذف' })) return;
   DB.customers = DB.customers.filter(c => c.id !== id); save(); closeModal(); refresh();
 }
 
@@ -520,21 +520,21 @@ function purchaseForm() {
     <label class="field"><span>التاريخ</span><input id="pu_d" type="date" value="${pu.date}"></label></div>
     <section class="fsec"><h4><i class="ti ti-package"></i> البضاعة</h4><div class="lines" id="pu_items"></div>
       <div style="display:flex;gap:10px"><button type="button" class="btn dashed" style="flex:1" id="pu_new"><i class="ti ti-camera-plus"></i> صنف جديد</button><button type="button" class="btn dashed" style="flex:1" id="pu_ex"><i class="ti ti-plus"></i> صنف موجود</button></div>
-      <div class="hint">وصلتك شحنة؟ صوّر القطع وحدة ورا وحدة بزر "صنف جديد"، وكلها تتسجل في عملية الشراء هذي.</div></section>
+      <div class="hint">وصلتك شحنة؟ صوّر القطع واحدة تلو الأخرى بزر "صنف جديد"، وستُسجَّل جميعها في عملية الشراء هذه.</div></section>
     <div class="grid2"><label class="field"><span>المدفوع للمورد</span><input id="pu_p" type="number" inputmode="decimal" min="0"></label><label class="field"><span>من</span><select id="pu_acc">${accOptions('cash', { couriers: false })}</select></label></div>
     <label class="field"><span>ملاحظة</span><input id="pu_n" placeholder="اختياري"></label>
     <div class="totals" id="pu_tot"></div></div>
     <div class="m-foot"><button class="btn primary" id="pu_ok"><i class="ti ti-check"></i> حفظ الشراء</button><button class="btn ghost" data-close>إلغاء</button></div>`, { size: 'lg', sticky: true });
   const el = s => $(s, w);
   const draw = () => {
-    el('#pu_items').innerHTML = pu.items.map((it, i) => { const p = prod(it.productId); return `<div class="line">${thumb(p?.images[0], 'sm')}<div class="grow"><div class="nm">${esc(p?.name || '')}</div><div class="st">في المخزن ${stock(it.productId)}</div></div>
-      <div class="l-ctrl"><label class="lbl">كمية<input type="number" inputmode="numeric" min="1" value="${it.qty}" data-q="${i}" style="width:70px"></label><label class="lbl">تكلفة القطعة<input type="number" inputmode="decimal" min="0" value="${it.cost}" data-c="${i}"></label><button type="button" class="icon-btn plain" data-rm="${i}" aria-label="حذف"><i class="ti ti-trash"></i></button></div></div>`; }).join('') || '<p class="lbl" style="margin:0 0 4px">زيد البضاعة اللي وصلتك</p>';
+    el('#pu_items').innerHTML = pu.items.map((it, i) => { const p = prod(it.productId); return `<div class="line">${thumb(p?.images[0], 'sm')}<div class="grow"><div class="nm">${esc(p?.name || '')}</div><div class="st">في المخزون ${stock(it.productId)}</div></div>
+      <div class="l-ctrl"><label class="lbl">كمية<input type="number" inputmode="numeric" min="1" value="${it.qty}" data-q="${i}" style="width:70px"></label><label class="lbl">تكلفة القطعة<input type="number" inputmode="decimal" min="0" value="${it.cost}" data-c="${i}"></label><button type="button" class="icon-btn plain" data-rm="${i}" aria-label="حذف"><i class="ti ti-trash"></i></button></div></div>`; }).join('') || '<p class="lbl" style="margin:0 0 4px">أضف البضاعة التي وصلتك</p>';
     drawTot();
   };
   const drawTot = () => {
     const t = puTotal(pu); if (!touched) el('#pu_p').value = t || '';
     const paid = numVal(w, '#pu_p');
-    el('#pu_tot').innerHTML = `<div class="t-row big"><span>إجمالي الشراء</span>${money(t)}</div><div class="t-row ${t - paid > 0 ? 'due' : 'ok'}"><span>${t - paid > 0 ? 'باقي للمورد' : 'خالص'}</span>${money(Math.max(0, t - paid))}</div>`;
+    el('#pu_tot').innerHTML = `<div class="t-row big"><span>إجمالي الشراء</span>${money(t)}</div><div class="t-row ${t - paid > 0 ? 'due' : 'ok'}"><span>${t - paid > 0 ? 'المتبقي للمورد' : 'خالص'}</span>${money(Math.max(0, t - paid))}</div>`;
   };
   el('#pu_items').addEventListener('input', e => { const d = e.target.dataset; if (d.q != null) pu.items[+d.q].qty = Math.max(0, Math.round(+e.target.value || 0)); if (d.c != null) pu.items[+d.c].cost = round2(+e.target.value || 0); drawTot(); });
   el('#pu_items').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { pu.items.splice(+b.dataset.rm, 1); draw(); } });
@@ -543,23 +543,23 @@ function purchaseForm() {
   el('#pu_new').onclick = () => productForm(null, { purchaseMode: true, onSaved: (p, qty, cost) => { pu.items.push({ productId: p.id, qty, cost }); draw(); } });
   draw();
   el('#pu_ok').onclick = () => {
-    if (!pu.items.length) return toast('زيد صنف واحد على الأقل', 'err');
-    if (pu.items.some(i => i.qty < 1)) return toast('في صنف كميته صفر', 'err');
+    if (!pu.items.length) return toast('أضف صنفاً واحداً على الأقل', 'err');
+    if (pu.items.some(i => i.qty < 1)) return toast('يوجد صنف كميته صفر', 'err');
     const paid = numVal(w, '#pu_p'); const t = puTotal(pu);
-    if (paid > t + 0.001) return toast('المدفوع أكثر من الإجمالي', 'err');
+    if (paid > t + 0.001) return toast('المدفوع أكبر من الإجمالي', 'err');
     // تحديث متوسط التكلفة
     const merged = {}; pu.items.forEach(i => { const m = merged[i.productId] ||= { q: 0, v: 0 }; m.q += i.qty; m.v += i.qty * i.cost; });
     Object.entries(merged).forEach(([pid, m]) => { const p = prod(pid); const st = Math.max(0, stock(pid)); p.cost = round2((st * p.cost + m.v) / (st + m.q)); });
     pu.no = ++DB.seq.purchase; pu.date = el('#pu_d').value || todayStr(); pu.supplier = el('#pu_s').value.trim(); pu.note = el('#pu_n').value.trim();
     if (paid > 0) pu.payments.push({ id: uid(), date: pu.date, acc: el('#pu_acc').value, amount: paid });
-    DB.purchases.push(pu); save(); closeModal(w); refresh(); toast('تسجّل الشراء والمخزن تحدّث');
+    DB.purchases.push(pu); save(); closeModal(w); refresh(); toast('تم تسجيل الشراء وتحديث المخزون');
   };
 }
 function purchaseDetail(id, update = false) {
   const pu = DB.purchases.find(x => x.id === id); if (!pu) return; const due = puDue(pu);
   const html = `${mHead(`شراء #${pu.no} — ${esc(pu.supplier || 'مورد')}`)}<div class="m-body"><div class="lbl" style="margin-bottom:10px">${fmtDate(pu.date)}${pu.note ? ' · ' + esc(pu.note) : ''}</div>
     <div class="lines">${pu.items.map(i => { const p = prod(i.productId); return `<div class="line">${thumb(p?.images[0], 'sm')}<div class="grow"><div class="nm">${esc(p?.name || 'صنف محذوف')}</div><div class="st">${i.qty} × ${money(i.cost)}</div></div><b>${money(i.qty * i.cost)}</b></div>`; }).join('')}</div>
-    <div class="totals"><div class="t-row big"><span>الإجمالي</span>${money(puTotal(pu))}</div><div class="t-row ok"><span>المدفوع</span>${money(puPaid(pu))}</div>${due ? `<div class="t-row due"><span>باقي للمورد</span>${money(due)}</div>` : ''}</div>
+    <div class="totals"><div class="t-row big"><span>الإجمالي</span>${money(puTotal(pu))}</div><div class="t-row ok"><span>المدفوع</span>${money(puPaid(pu))}</div>${due ? `<div class="t-row due"><span>المتبقي للمورد</span>${money(due)}</div>` : ''}</div>
     ${pu.payments.length ? `<div class="pay-list">${pu.payments.map(p => `<div class="mini-row"><i class="ti ti-arrow-up-right neg"></i><span class="grow">${fmtDate(p.date)} · ${esc(accName(p.acc))}</span><b>${money(p.amount)}</b></div>`).join('')}</div>` : ''}
     <div class="sub-actions"><button class="btn sm ghost" onclick="deletePurchase('${id}')"><i class="ti ti-trash"></i> حذف</button></div></div>
     <div class="m-foot">${due ? `<button class="btn primary" onclick="payPurchase('${id}')"><i class="ti ti-cash"></i> دفع للمورد</button>` : ''}<button class="btn ghost" data-close>إغلاق</button></div>`;
@@ -570,12 +570,12 @@ function payPurchase(id) {
   const pu = DB.purchases.find(x => x.id === id); const due = puDue(pu);
   const w = openModal(`${mHead('دفع للمورد')}<div class="m-body"><div class="grid2"><label class="field"><span>المبلغ</span><input id="pp_a" type="number" inputmode="decimal" value="${due}"></label><label class="field"><span>من</span><select id="pp_acc">${accOptions('cash', { couriers: false })}</select></label></div></div>
     <div class="m-foot"><button class="btn primary" id="pp_ok">تسجيل</button><button class="btn ghost" data-close>رجوع</button></div>`, { size: 'sm' });
-  $('#pp_ok', w).onclick = () => { const a = numVal(w, '#pp_a'); if (a <= 0 || a > due + 0.001) return fieldErr(w, '#pp_a', 'المبلغ غير صحيح'); pu.payments.push({ id: uid(), date: todayStr(), acc: $('#pp_acc', w).value, amount: a }); save(); closeModal(w); refresh(); purchaseDetail(id, true); toast('تسجّل الدفع'); };
+  $('#pp_ok', w).onclick = () => { const a = numVal(w, '#pp_a'); if (a <= 0 || a > due + 0.001) return fieldErr(w, '#pp_a', 'المبلغ غير صحيح'); pu.payments.push({ id: uid(), date: todayStr(), acc: $('#pp_acc', w).value, amount: a }); save(); closeModal(w); refresh(); purchaseDetail(id, true); toast('تم تسجيل الدفع'); };
 }
 async function deletePurchase(id) {
   const pu = DB.purchases.find(x => x.id === id);
   const short = pu.items.filter(i => stock(i.productId) - i.qty < 0);
-  if (!await ask(`نحذفوا عملية الشراء #${pu.no}؟ الكميات بتنقص من المخزن.${short.length ? '<div class="warn-box"><i class="ti ti-alert-triangle"></i>في أصناف انباعت منها، والمخزن بيطلع بالسالب.</div>' : ''}`, { danger: true, ok: 'حذف' })) return;
+  if (!await ask(`هل تريد حذف عملية الشراء #${pu.no}؟ ستُخصم الكميات من المخزون.${short.length ? '<div class="warn-box"><i class="ti ti-alert-triangle"></i>بيعت كميات من بعض الأصناف، وسيصبح المخزون بالسالب.</div>' : ''}`, { danger: true, ok: 'حذف' })) return;
   DB.purchases = DB.purchases.filter(x => x.id !== id); save(); closeModal(); refresh(); toast('تم الحذف');
 }
 
@@ -583,17 +583,17 @@ async function deletePurchase(id) {
 function expenseForm() {
   const w = openModal(`${mHead('مصروف جديد')}<div class="m-body">
     <label class="field"><span>النوع</span>${chips('ex_c', DB.settings.expenseCats, DB.settings.expenseCats[0], { add: 'expenseCats' })}</label>
-    <div class="grid2 keep"><label class="field"><span>المبلغ</span><input id="ex_a" type="number" inputmode="decimal" min="0" placeholder="0"></label><label class="field"><span>دفعته من</span><select id="ex_acc">${accOptions('cash', { couriers: false })}</select></label></div>
+    <div class="grid2 keep"><label class="field"><span>المبلغ</span><input id="ex_a" type="number" inputmode="decimal" min="0" placeholder="0"></label><label class="field"><span>دُفع من</span><select id="ex_acc">${accOptions('cash', { couriers: false })}</select></label></div>
     <div class="grid2"><label class="field"><span>التاريخ</span><input id="ex_d" type="date" value="${todayStr()}"></label><label class="field"><span>ملاحظة</span><input id="ex_n" placeholder="مثلاً: إعلان تيك توك"></label></div></div>
     <div class="m-foot"><button class="btn primary" id="ex_ok"><i class="ti ti-check"></i> حفظ</button><button class="btn ghost" data-close>إلغاء</button></div>`);
   setTimeout(() => $('#ex_a', w).focus(), 300);
   $('#ex_ok', w).onclick = () => {
     const a = numVal(w, '#ex_a'); if (a <= 0) return fieldErr(w, '#ex_a', 'اكتب المبلغ');
     DB.expenses.push({ id: uid(), date: $('#ex_d', w).value || todayStr(), cat: chipVal(w, 'ex_c') || 'أخرى', amount: a, acc: $('#ex_acc', w).value, note: $('#ex_n', w).value.trim() });
-    save(); closeModal(w); refresh(); toast('تسجّل المصروف');
+    save(); closeModal(w); refresh(); toast('تم تسجيل المصروف');
   };
 }
-async function deleteExpense(id) { if (!await ask('نحذفوا المصروف هذا؟', { danger: true, ok: 'حذف' })) return; DB.expenses = DB.expenses.filter(e => e.id !== id); save(); refresh(); }
+async function deleteExpense(id) { if (!await ask('هل تريد حذف هذا المصروف؟', { danger: true, ok: 'حذف' })) return; DB.expenses = DB.expenses.filter(e => e.id !== id); save(); refresh(); }
 
 /* ================= الخزينة: تحويل، رأس مال، سحوبات ================= */
 function moveForm(type, from = null, to = null) {
@@ -601,7 +601,7 @@ function moveForm(type, from = null, to = null) {
   const titles = { transfer: from && accounts().find(a => a.id === from)?.courier ? 'استلام من شركة التوصيل' : 'تحويل بين الحسابات', capital: 'إدخال رأس مال', withdraw: 'سحوبات صاحب المتجر' };
   const defAmt = type === 'transfer' && from && b[from] > 0 ? b[from] : to && b[to] < 0 ? -b[to] : '';
   const w = openModal(`${mHead(titles[type])}<div class="m-body">
-    ${type === 'withdraw' ? '<div class="info-box">الفلوس اللي تاخذها لروحك من المتجر. ما تتحسبش مصروف، فالربح يقعد صحيح.</div>' : type === 'capital' ? '<div class="info-box">فلوس دخلتها من جيبك للمتجر.</div>' : ''}
+    ${type === 'withdraw' ? '<div class="info-box">المبالغ التي تسحبها لنفسك من المتجر. لا تُحتسب مصروفاً، فيبقى الربح صحيحاً.</div>' : type === 'capital' ? '<div class="info-box">أموال أدخلتها من مالك الخاص إلى المتجر.</div>' : ''}
     <div class="grid2">${type !== 'capital' ? `<label class="field"><span>من</span><select id="mv_f">${accOptions(from || 'cash')}</select></label>` : ''}${type !== 'withdraw' ? `<label class="field"><span>إلى</span><select id="mv_t">${accOptions(to || (type === 'transfer' ? (from === 'cash' ? 'bank' : 'cash') : 'cash'))}</select></label>` : ''}</div>
     <div class="grid2"><label class="field"><span>المبلغ</span><input id="mv_a" type="number" inputmode="decimal" min="0" value="${defAmt}"></label><label class="field"><span>التاريخ</span><input id="mv_d" type="date" value="${todayStr()}"></label></div>
     <label class="field"><span>ملاحظة</span><input id="mv_n" placeholder="اختياري"></label></div>
@@ -609,9 +609,9 @@ function moveForm(type, from = null, to = null) {
   $('#mv_ok', w).onclick = () => {
     const a = numVal(w, '#mv_a'); if (a <= 0) return fieldErr(w, '#mv_a', 'اكتب المبلغ');
     const f = $('#mv_f', w)?.value || null, t = $('#mv_t', w)?.value || null;
-    if (type === 'transfer' && f === t) return toast('اختار حسابين مختلفين', 'err');
+    if (type === 'transfer' && f === t) return toast('اختر حسابين مختلفين', 'err');
     DB.moves.push({ id: uid(), type, from: f, to: t, amount: a, date: $('#mv_d', w).value || todayStr(), note: $('#mv_n', w).value.trim() });
-    save(); closeModal(w); refresh(); toast('تسجّلت الحركة');
+    save(); closeModal(w); refresh(); toast('تم تسجيل الحركة');
   };
 }
-async function deleteMove(id) { if (!await ask('نحذفوا الحركة هذي؟', { danger: true, ok: 'حذف' })) return; DB.moves = DB.moves.filter(m => m.id !== id); save(); refresh(); }
+async function deleteMove(id) { if (!await ask('هل تريد حذف هذه الحركة؟', { danger: true, ok: 'حذف' })) return; DB.moves = DB.moves.filter(m => m.id !== id); save(); refresh(); }

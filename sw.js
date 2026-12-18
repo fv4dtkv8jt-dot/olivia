@@ -1,7 +1,7 @@
 // أوليفيا — يخلي المنظومة تفتح بدون نت، ويجيب التحديثات أول ما يكون فيه نت
-const CACHE = 'olivia-app-1.0.0';
+const CACHE = 'olivia-app-1.1.0';
 const EXT = 'olivia-ext';
-const SHELL = ['./', './index.html', './styles.css?v=1.0.0', './js/core.js?v=1.0.0', './js/views.js?v=1.0.0', './js/forms.js?v=1.0.0',
+const SHELL = ['./', './index.html', './styles.css?v=1.1.0', './js/core.js?v=1.1.0', './js/views.js?v=1.1.0', './js/forms.js?v=1.1.0',
   './manifest.webmanifest', './icons/logo.png', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
